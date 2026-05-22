@@ -4,6 +4,8 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from datetime import datetime
+from fpdf import FPDF
+from datetime import datetime
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'fercord2024secreto'
@@ -108,6 +110,86 @@ def dashboard():
     productos_bajos = Producto.query.filter(Producto.stock_kg < 50).all()
     
     return render_template('dashboard.html', ventas=ventas_hoy, total=total_ventas, productos=productos_bajos, caja_abierta=caja_abierta)
+
+@app.route('/descargar_reporte', methods=['POST'])
+@login_required
+def descargar_reporte():
+    from flask import make_response
+    
+    fecha_inicio = request.form.get('fecha_inicio')
+    fecha_fin = request.form.get('fecha_fin')
+    
+    fini = datetime.strptime(fecha_inicio, '%Y-%m-%d')
+    ffin = datetime.strptime(fecha_fin, '%Y-%m-%d')
+    ffin = ffin.replace(hour=23, minute=59, second=59)
+    
+    ventas = Venta.query.filter(Venta.fecha >= fini, Venta.fecha <= ffin).all()
+    gastos = Caja.query.filter(Caja.tipo == 'salida', Caja.fecha >= fini, Caja.fecha <= ffin).all()
+    
+    total_ventas = sum(v.total for v in ventas)
+    total_gastos = sum(g.monto for g in gastos)
+    
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font('Arial', 'B', 16)
+    pdf.cell(0, 10, 'FERCORD - Reporte de Ventas y Gastos', 0, 1, 'C')
+    pdf.set_font('Arial', '', 10)
+    pdf.cell(0, 10, f'Periodo: {fecha_inicio} al {fecha_fin}', 0, 1, 'C')
+    pdf.ln(5)
+    
+    pdf.set_font('Arial', 'B', 12)
+    pdf.cell(95, 10, f'Total Ventas: S/{total_ventas:.2f}', 0, 0)
+    pdf.cell(95, 10, f'Total Gastos: S/{total_gastos:.2f}', 0, 1)
+    pdf.ln(5)
+    
+    pdf.set_font('Arial', 'B', 12)
+    pdf.cell(0, 10, 'Ventas', 0, 1)
+    pdf.set_font('Arial', '', 8)
+    pdf.cell(25, 8, 'Fecha', 1)
+    pdf.cell(25, 8, 'Total', 1)
+    pdf.cell(30, 8, 'Metodo', 1)
+    pdf.cell(110, 8, 'Detalle', 1)
+    pdf.ln()
+    
+    for v in ventas:
+        pdf.cell(25, 8, v.fecha.strftime('%Y-%m-%d'), 1)
+        pdf.cell(25, 8, f'S/{v.total}', 1)
+        pdf.cell(30, 8, v.metodo_pago, 1)
+        desc = v.detalle[:60] if v.detalle else ''
+        pdf.cell(110, 8, desc, 1)
+        pdf.ln()
+    
+    pdf.ln(5)
+    pdf.set_font('Arial', 'B', 12)
+    pdf.cell(0, 10, 'Gastos', 0, 1)
+    pdf.set_font('Arial', '', 8)
+    pdf.cell(40, 8, 'Fecha', 1)
+    pdf.cell(40, 8, 'Monto', 1)
+    pdf.cell(110, 8, 'Motivo', 1)
+    pdf.ln()
+    
+    for g in gastos:
+        pdf.cell(40, 8, g.fecha.strftime('%Y-%m-%d %H:%M'), 1)
+        pdf.cell(40, 8, f'S/{g.monto}', 1)
+        motivo = g.motivo[:60] if g.motivo else ''
+        pdf.cell(110, 8, motivo, 1)
+        pdf.ln()
+    
+    # Guardar temporalmente
+    nombre_archivo = f'Reporte_FERCORD_{fecha_inicio}_{fecha_fin}.pdf'
+    pdf.output(nombre_archivo)
+    
+    # Leer y retornar
+    with open(nombre_archivo, 'rb') as f:
+        pdf_data = f.read()
+    
+    import os
+    os.remove(nombre_archivo)
+    
+    response = make_response(pdf_data)
+    response.headers['Content-Disposition'] = f'attachment; filename={nombre_archivo}'
+    response.mimetype = 'application/pdf'
+    return response
 
 @app.route('/apertura_caja', methods=['POST'])
 @login_required
@@ -299,12 +381,31 @@ def caja():
     
     return render_template('caja.html', movimientos=movimientos, saldo=saldo, caja_abierta=caja_abierta)
 
-@app.route('/reportes')
+@app.route('/reportes', methods=['GET', 'POST'])
 @login_required
 def reportes():
-    todas_ventas = Venta.query.order_by(Venta.fecha.desc()).all()
+    if request.method == 'POST':
+        fecha_inicio = request.form.get('fecha_inicio')
+        fecha_fin = request.form.get('fecha_fin')
+        
+        fini = datetime.strptime(fecha_inicio, '%Y-%m-%d')
+        ffin = datetime.strptime(fecha_fin, '%Y-%m-%d')
+        ffin = ffin.replace(hour=23, minute=59, second=59)
+        
+        todas_ventas = Venta.query.filter(Venta.fecha >= fini, Venta.fecha <= ffin).order_by(Venta.fecha.desc()).all()
+        todos_gastos = Caja.query.filter(Caja.tipo == 'salida', Caja.fecha >= fini, Caja.fecha <= ffin).order_by(Caja.fecha.desc()).all()
+        
+        total_ventas = sum(v.total for v in todas_ventas)
+        total_gastos = sum(g.monto for g in todos_gastos)
+        
+        return render_template('reportes.html', 
+                             ventas=todas_ventas, 
+                             gastos=todos_gastos,
+                             total_ventas=total_ventas,
+                             total_gastos=total_gastos)
     
-    # Solo gastos (salidas de caja)
+    # Si no hay filtro, mostrar todo
+    todas_ventas = Venta.query.order_by(Venta.fecha.desc()).all()
     todos_gastos = Caja.query.filter_by(tipo='salida').order_by(Caja.fecha.desc()).all()
     
     total_ventas = sum(v.total for v in todas_ventas)
