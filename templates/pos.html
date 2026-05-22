@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>💰 Punto de Venta</h2>
+<div class="card mt-3">
+    <div class="card-body">
+        <form method="POST">
+            <div class="row">
+                <div class="col-md-4">
+                    <label>Cliente (Nombre)</label>
+                    <input type="text" name="cliente_nombre" class="form-control" placeholder="Mostrador" required>
+                </div>
+                <div class="col-md-4">
+                    <label>Método de Pago</label>
+                    <select name="metodo_pago" class="form-control">
+                        <option value="efectivo">💵 Efectivo</option>
+                        <option value="yape">📱 Yape</option>
+                        <option value="plin">📱 Plin</option>
+                        <option value="transferencia">🏦 Transferencia</option>
+                    </select>
+                </div>
+            </div>
+            <hr>
+            <h5>Productos a vender</h5>
+            <div id="productos-container">
+                <div class="row mb-2 producto-item">
+                    <div class="col-md-4">
+                        <select name="producto_id[]" class="form-control">
+                            {% for p in productos %}
+                            <option value="{{ p.id }}">{{ p.nombre }} ({{ p.tipo }} - {{ p.etapa }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" name="cantidad[]" class="form-control" placeholder="Cantidad" step="0.1" required>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="unidad[]" class="form-control">
+                            <option value="kilo">Kilo (S/{{ productos[0].precio_kg if productos else 0 }})</option>
+                            <option value="arroba">Arroba 12.5kg (S/{{ productos[0].precio_arroba if productos else 0 }})</option>
+                            <option value="medio">Medio Saco 20kg (S/{{ productos[0].precio_medio if productos else 0 }})</option>
+                            <option value="saco">Saco 40kg (S/{{ productos[0].precio_saco if productos else 0 }})</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()">✖</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="button" class="btn btn-secondary mt-2" onclick="agregarProducto()">+ Agregar otro producto</button>
+            
+            <hr>
+            <button type="submit" class="btn btn-success btn-lg mt-3">💵 Cobrar y Guardar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function agregarProducto() {
+    const container = document.getElementById('productos-container');
+    const opciones = container.querySelector('select').innerHTML;
+    const newRow = `
+        <div class="row mb-2 producto-item">
+            <div class="col-md-4">
+                <select name="producto_id[]" class="form-control">
+                    ${opciones}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="number" name="cantidad[]" class="form-control" placeholder="Cantidad" step="0.1" required>
+            </div>
+            <div class="col-md-3">
+                <select name="unidad[]" class="form-control">
+                    <option value="kilo">Kilo</option>
+                    <option value="arroba">Arroba 12.5kg</option>
+                    <option value="medio">Medio Saco 20kg</option>
+                    <option value="saco">Saco 40kg</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()">✖</button>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', newRow);
+}
+</script>
+{% endblock %}

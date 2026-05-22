@@ -1,0 +1,358 @@
+# app.py
+import os
+from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from datetime import datetime
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'fercord2024secreto'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///fercord.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db = SQLAlchemy(app)
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+# --- MODELOS DE BASE DE DATOS ---
+
+class Usuario(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(100), unique=True)
+    password = db.Column(db.String(100))
+    rol = db.Column(db.String(20))
+
+class Cliente(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100))
+    nit = db.Column(db.String(20))
+
+class Producto(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100))
+    tipo = db.Column(db.String(20))
+    etapa = db.Column(db.String(50))
+    precio_kg = db.Column(db.Float)
+    precio_arroba = db.Column(db.Float)
+    precio_medio = db.Column(db.Float)
+    precio_saco = db.Column(db.Float)
+    stock_kg = db.Column(db.Float, default=0)
+
+class Venta(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    fecha = db.Column(db.DateTime, default=datetime.now)
+    vendedor_id = db.Column(db.Integer)
+    cliente_id = db.Column(db.Integer)
+    total = db.Column(db.Float)
+    detalle = db.Column(db.Text)
+    metodo_pago = db.Column(db.String(20))
+
+class Caja(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    fecha = db.Column(db.DateTime, default=datetime.now)
+    tipo = db.Column(db.String(10))
+    monto = db.Column(db.Float)
+    motivo = db.Column(db.String(100))
+    apertura_id = db.Column(db.Integer)  # NUEVO: para relacionar con la apertura
+
+class AperturaCaja(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    fecha_apertura = db.Column(db.DateTime, default=datetime.now)
+    fecha_cierre = db.Column(db.DateTime, nullable=True)
+    monto_inicial = db.Column(db.Float)
+    monto_final = db.Column(db.Float, nullable=True)
+    estado = db.Column(db.String(20), default='abierta')
+    usuario_id = db.Column(db.Integer)
+
+# --- CONSTANTES ---
+ARROBA_KG = 12.5
+SACO_KG = 40.0
+
+@login_manager.user_loader
+def load_user(user_id):
+    return Usuario.query.get(int(user_id))
+
+# --- RUTAS ---
+
+@app.route('/')
+def index():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    return redirect(url_for('login'))
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        user = Usuario.query.filter_by(username=username).first()
+        if user and user.password == password:
+            login_user(user)
+            return redirect(url_for('dashboard'))
+        flash('Credenciales incorrectas', 'danger')
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    caja_abierta = AperturaCaja.query.filter_by(estado='abierta').first()
+    ventas_hoy = Venta.query.all()
+    total_ventas = sum(v.total for v in ventas_hoy)
+    productos_bajos = Producto.query.filter(Producto.stock_kg < 50).all()
+    
+    return render_template('dashboard.html', ventas=ventas_hoy, total=total_ventas, productos=productos_bajos, caja_abierta=caja_abierta)
+
+@app.route('/apertura_caja', methods=['POST'])
+@login_required
+def apertura_caja():
+    monto_inicial = float(request.form['monto_inicial'])
+    
+    # Cerrar cualquier caja abierta anterior
+    caja_anterior = AperturaCaja.query.filter_by(estado='abierta').first()
+    if caja_anterior:
+        caja_anterior.estado = 'cerrada'
+    
+    nueva_apertura = AperturaCaja(
+        monto_inicial=monto_inicial,
+        usuario_id=current_user.id,
+        estado='abierta'
+    )
+    db.session.add(nueva_apertura)
+    db.session.commit()
+    flash(f'Caja aperturada con S/{monto_inicial}', 'success')
+    return redirect(url_for('dashboard'))
+
+@app.route('/cierre_caja', methods=['POST'])
+@login_required
+def cierre_caja():
+    monto_final = float(request.form['monto_final'])
+    
+    caja_abierta = AperturaCaja.query.filter_by(estado='abierta').first()
+    if caja_abierta:
+        caja_abierta.estado = 'cerrada'
+        caja_abierta.monto_final = monto_final
+        caja_abierta.fecha_cierre = datetime.now()
+        db.session.commit()
+        flash(f'Caja cerrada. Monto final: S/{monto_final}', 'success')
+    
+    return redirect(url_for('dashboard'))
+
+@app.route('/pos', methods=['GET', 'POST'])
+@login_required
+def pos():
+    # Verificar si hay caja abierta
+    caja_abierta = AperturaCaja.query.filter_by(estado='abierta').first()
+    if not caja_abierta:
+        flash('⚠️ LA CAJA ESTÁ CERRADA. Debe aperturar caja para vender.', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        productos_data = request.form.getlist('producto_id[]')
+        cantidades = request.form.getlist('cantidad[]')
+        unidades = request.form.getlist('unidad[]')
+        
+        metodo_pago = request.form.get('metodo_pago', 'efectivo')
+        
+        cliente_nombre = request.form.get('cliente_nombre', 'Mostrador')
+        cliente = Cliente.query.filter_by(nombre=cliente_nombre).first()
+        if not cliente:
+            cliente = Cliente(nombre=cliente_nombre)
+            db.session.add(cliente)
+            db.session.commit()
+
+        total_venta = 0
+        detalle_lista = []
+
+        for i in range(len(productos_data)):
+            pid = productos_data[i]
+            prod_obj = Producto.query.get(pid)
+            cant_str = cantidades[i]
+            uni = unidades[i]
+            
+            cantidad_vendida_kg = 0
+            precio_unitario = 0
+            
+            if uni == 'kilo':
+                cantidad_vendida_kg = float(cant_str)
+                precio_unitario = prod_obj.precio_kg
+            elif uni == 'arroba':
+                cantidad_vendida_kg = float(cant_str) * ARROBA_KG
+                precio_unitario = prod_obj.precio_arroba
+            elif uni == 'saco':
+                cantidad_vendida_kg = float(cant_str) * SACO_KG
+                precio_unitario = prod_obj.precio_saco
+            elif uni == 'medio':
+                cantidad_vendida_kg = float(cant_str) * (SACO_KG / 2)
+                precio_unitario = prod_obj.precio_medio
+
+            if prod_obj.stock_kg < cantidad_vendida_kg:
+                flash(f'No hay suficiente stock de {prod_obj.nombre}', 'danger')
+                return redirect(url_for('pos'))
+
+            prod_obj.stock_kg -= cantidad_vendida_kg
+            subtotal = float(cant_str) * precio_unitario
+            total_venta += subtotal
+            detalle_lista.append(f"{prod_obj.nombre} ({uni}): {cant_str} x S/{precio_unitario}")
+
+        nueva_venta = Venta(
+            vendedor_id=current_user.id, 
+            cliente_id=cliente.id, 
+            total=total_venta, 
+            detalle=", ".join(detalle_lista),
+            metodo_pago=metodo_pago
+        )
+        db.session.add(nueva_venta)
+        
+        if metodo_pago == 'efectivo':
+            caja_entrada = Caja(
+                tipo='entrada', 
+                monto=total_venta, 
+                motivo=f"Venta ID: {nueva_venta.id}",
+                apertura_id=caja_abierta.id  # NUEVO
+            )
+            db.session.add(caja_entrada)
+        
+        db.session.commit()
+        flash(f'Venta exitosa! Total: S/{total_venta:.2f}', 'success')
+        return redirect(url_for('pos'))
+
+    productos = Producto.query.all()
+    return render_template('pos.html', productos=productos, arroba_val=ARROBA_KG)
+
+@app.route('/stock', methods=['GET', 'POST'])
+@login_required
+def stock():
+    if request.method == 'POST':
+        if current_user.rol != 'admin':
+            flash('No tienes permiso para modificar inventario', 'danger')
+            return redirect(url_for('stock'))
+            
+        pid = request.form['producto']
+        cantidad_sacos = float(request.form['cantidad'])
+        prod = Producto.query.get(pid)
+        prod.stock_kg += cantidad_sacos * SACO_KG
+        db.session.commit()
+        flash('Inventario actualizado', 'success')
+
+    productos = Producto.query.all()
+    return render_template('stock.html', productos=productos)
+
+@app.route('/editar_precios_producto', methods=['POST'])
+@login_required
+def editar_precios_producto():
+    if current_user.rol != 'admin':
+        flash('Solo el administrador puede cambiar precios', 'danger')
+        return redirect(url_for('stock'))
+    
+    pid = request.form['producto_id']
+    prod = Producto.query.get(pid)
+    
+    prod.precio_kg = float(request.form['precio_kg'])
+    prod.precio_arroba = float(request.form['precio_arroba'])
+    prod.precio_medio = float(request.form['precio_medio'])
+    prod.precio_saco = float(request.form['precio_saco'])
+    
+    db.session.commit()
+    flash(f'Precios de {prod.nombre} actualizados', 'success')
+    return redirect(url_for('stock'))
+
+@app.route('/caja', methods=['GET', 'POST'])
+@login_required
+def caja():
+    caja_abierta = AperturaCaja.query.filter_by(estado='abierta').first()
+    
+    if not caja_abierta:
+        flash('La caja está cerrada. Abre caja desde el Dashboard.', 'warning')
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        monto = float(request.form['monto'])
+        motivo = request.form['motivo']
+        nuevo_gasto = Caja(tipo='salida', monto=monto, motivo=motivo, apertura_id=caja_abierta.id)
+        db.session.add(nuevo_gasto)
+        db.session.commit()
+        flash('Gasto registrado', 'success')
+
+    # Solo movimientos de ESTA apertura de caja
+    movimientos = Caja.query.filter_by(apertura_id=caja_abierta.id).order_by(Caja.fecha.desc()).all()
+    
+    # Sumar solo entradas y salidas de ESTA sesión
+    entradas = db.session.query(db.func.sum(Caja.monto)).filter(
+        Caja.tipo == 'entrada', 
+        Caja.apertura_id == caja_abierta.id
+    ).scalar() or 0
+    
+    salidas = db.session.query(db.func.sum(Caja.monto)).filter(
+        Caja.tipo == 'salida', 
+        Caja.apertura_id == caja_abierta.id
+    ).scalar() or 0
+    
+    # CORREGIDO: ahora resta 'salidas' no 'saldo'
+    saldo = caja_abierta.monto_inicial + entradas - salidas
+    
+    return render_template('caja.html', movimientos=movimientos, saldo=saldo, caja_abierta=caja_abierta)
+
+@app.route('/reportes')
+@login_required
+def reportes():
+    todas_ventas = Venta.query.order_by(Venta.fecha.desc()).all()
+    
+    # Solo gastos (salidas de caja)
+    todos_gastos = Caja.query.filter_by(tipo='salida').order_by(Caja.fecha.desc()).all()
+    
+    total_ventas = sum(v.total for v in todas_ventas)
+    total_gastos = sum(g.monto for g in todos_gastos)
+    
+    return render_template('reportes.html', 
+                         ventas=todas_ventas, 
+                         gastos=todos_gastos,
+                         total_ventas=total_ventas,
+                         total_gastos=total_gastos)
+
+# --- INICIALIZAR ---
+def init_db():
+    with app.app_context():
+        db.create_all()
+        if not Usuario.query.filter_by(username='admin').first():
+            admin = Usuario(username='admin', password='admin123', rol='admin')
+            vende = Usuario(username='vendedor', password='vende123', rol='vendedor')
+            db.session.add(admin)
+            db.session.add(vende)
+            
+            # Productos AVES
+            p1 = Producto(nombre='Concentrado Pollo Inicio', tipo='Ave', etapa='Inicio', 
+                precio_kg=3, precio_arroba=33, precio_medio=56, precio_saco=112, stock_kg=0)
+            p2 = Producto(nombre='Concentrado Pollo Crecimiento', tipo='Ave', etapa='Crecimiento', 
+                precio_kg=3, precio_arroba=33, precio_medio=55, precio_saco=110, stock_kg=0)
+            p3 = Producto(nombre='Concentrado Pollo Engorde', tipo='Ave', etapa='Engorde', 
+                precio_kg=3, precio_arroba=33, precio_medio=54, precio_saco=108, stock_kg=0)
+            p4 = Producto(nombre='Concentrado Pollo Postura', tipo='Ave', etapa='Postura', 
+                precio_kg=2.8, precio_arroba=31, precio_medio=52, precio_saco=104, stock_kg=0)
+            
+            # Productos CERDOS
+            p5 = Producto(nombre='Concentrado Cerdo Inicio', tipo='Cerdo', etapa='Inicio', 
+                precio_kg=3.4, precio_arroba=34, precio_medio=60, precio_saco=120, stock_kg=0)
+            p6 = Producto(nombre='Concentrado Cerdo Crecimiento', tipo='Cerdo', etapa='Crecimiento', 
+                precio_kg=3, precio_arroba=33, precio_medio=54, precio_saco=108, stock_kg=0)
+            p7 = Producto(nombre='Concentrado Cerdo Engorde', tipo='Cerdo', etapa='Engorde', 
+                precio_kg=3, precio_arroba=33, precio_medio=53, precio_saco=106, stock_kg=0)
+            p8 = Producto(nombre='Concentrado Cerdo Lactancia', tipo='Cerdo', etapa='Lactancia', 
+                precio_kg=3, precio_arroba=33, precio_medio=55, precio_saco=110, stock_kg=0)
+            p9 =Producto(nombre='Concentrado Cerdo Gestacion', tipo='Cerdo', etapa='Gestacion', 
+                precio_kg=3, precio_arroba=30, precio_medio=50, precio_saco=100, stock_kg=0)
+            
+            db.session.add_all([p1, p2, p3, p4, p5, p6, p7, p8, p9])
+            db.session.commit()
+            print("Base de datos creada.")
+
+if __name__ == '__main__':
+    if not os.path.exists('fercord.db'):
+        init_db()
+    app.run(debug=True, port=5000)

@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>📦 Inventario y Precios</h2>
+
+{% if current_user.rol == 'admin' %}
+<!-- AGREGAR STOCK -->
+<div class="card mb-4">
+    <div class="card-header bg-warning">Agregar stock (Sacos de 40kg)</div>
+    <div class="card-body">
+        <form method="POST" class="row">
+            <div class="col-md-4">
+                <select name="producto" class="form-control">
+                    {% for p in productos %}
+                    <option value="{{ p.id }}">{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <input type="number" name="cantidad" class="form-control" placeholder="Cantidad de Sacos" step="0.1">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">Agregar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDITAR PRECIOS -->
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">Editar Precios por Producto</div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('editar_precios_producto') }}" class="row">
+            <div class="col-md-3">
+                <label>Producto</label>
+                <select name="producto_id" class="form-control">
+                    {% for p in productos %}
+                    <option value="{{ p.id }}">{{ p.nombre }} ({{ p.tipo }} - {{ p.etapa }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label>Precio Kg</label>
+                <input type="number" name="precio_kg" class="form-control" step="1" required>
+            </div>
+            <div class="col-md-2">
+                <label>Precio Arroba</label>
+                <input type="number" name="precio_arroba" class="form-control" step="1" required>
+            </div>
+            <div class="col-md-2">
+                <label>Precio Medio</label>
+                <input type="number" name="precio_medio" class="form-control" step="1" required>
+            </div>
+            <div class="col-md-2">
+                <label>Precio Saco</label>
+                <input type="number" name="precio_saco" class="form-control" step="1" required>
+            </div>
+            <div class="col-md-1">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-success w-100">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- TABLA DE INVENTARIO -->
+<table class="table table-bordered mt-4">
+    <thead class="table-dark">
+        <tr>
+            <th>Producto</th>
+            <th>Tipo</th>
+            <th>Etapa</th>
+            <th>x Kg</th>
+            <th>x Arroba</th>
+            <th>x Medio</th>
+            <th>x Saco</th>
+            <th>Stock (Kg)</th>
+            <th>Estado</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in productos %}
+        <tr {% if p.stock_kg < 50 %}class="table-danger"{% endif %}>
+            <td>{{ p.nombre }}</td>
+            <td>{{ p.tipo }}</td>
+            <td>{{ p.etapa }}</td>
+            <td><strong>S/{{ p.precio_kg }}</strong></td>
+            <td>S/{{ p.precio_arroba }}</td>
+            <td>S/{{ p.precio_medio }}</td>
+            <td>S/{{ p.precio_saco }}</td>
+            <td>{{ p.stock_kg }}</td>
+            <td>{% if p.stock_kg < 50 %}⚠️ Bajo{% else %}✅ OK{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>📊 Reporte de Ventas y Gastos</h2>
+
+<!-- RESUMEN -->
+<div class="row mt-3">
+    <div class="col-md-6">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5>💰 Total Ventas</h5>
+                <h3>S/{{ total_ventas }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <h5>💸 Total Gastos</h5>
+                <h3>S/{{ total_gastos }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VENTAS -->
+<h4 class="mt-4">💰 Ventas</h4>
+<table class="table table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Fecha</th>
+            <th>Total</th>
+            <th>Método</th>
+            <th>Detalle</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for v in ventas %}
+        <tr>
+            <td>{{ v.id }}</td>
+            <td>{{ v.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>S/{{ v.total }}</td>
+            <td>
+                {% if v.metodo_pago == 'efectivo' %}💵 Efectivo
+                {% elif v.metodo_pago == 'yape' %}📱 Yape
+                {% elif v.metodo_pago == 'plin' %}📱 Plin
+                {% elif v.metodo_pago == 'transferencia' %}🏦 Transferencia
+                {% else %}{{ v.metodo_pago }}{% endif %}
+            </td>
+            <td>{{ v.detalle }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- GASTOS -->
+<h4 class="mt-4">💸 Gastos</h4>
+<table class="table table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Fecha</th>
+            <th>Monto</th>
+            <th>Motivo</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for g in gastos %}
+        <tr class="table-danger">
+            <td>{{ g.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>S/{{ g.monto }}</td>
+            <td>{{ g.motivo }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
