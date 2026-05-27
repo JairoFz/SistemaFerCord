@@ -417,6 +417,77 @@ def reportes():
                          total_ventas=total_ventas,
                          total_gastos=total_gastos)
 
+# --- RUTAS DE USUARIOS ---
+
+@app.route('/usuarios', methods=['GET', 'POST'])
+@login_required
+def usuarios():
+    # Solo admin puede ver esta página
+    if current_user.rol != 'admin':
+        flash('Solo el administrador puede gestionar usuarios', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        action = request.form.get('action')
+        
+        if action == 'crear':
+            username = request.form['username']
+            password = request.form['password']
+            rol = request.form['rol']
+            
+            if Usuario.query.filter_by(username=username).first():
+                flash('El usuario ya existe', 'danger')
+            else:
+                nuevo_usuario = Usuario(
+                    username=username,
+                    password=password,
+                    rol=rol
+                )
+                db.session.add(nuevo_usuario)
+                db.session.commit()
+                flash(f'Usuario {username} creado exitosamente', 'success')
+        
+        elif action == 'editar':
+            usuario_id = request.form['usuario_id']
+            nuevo_password = request.form.get('nuevo_password')
+            nuevo_rol = request.form['rol']
+            
+            usu = Usuario.query.get(usuario_id)
+            if usu:
+                if nuevo_password:
+                    usu.password = nuevo_password
+                usu.rol = nuevo_rol
+                db.session.commit()
+                flash(f'Usuario {usu.username} actualizado', 'success')
+        
+        elif action == 'eliminar':
+            usuario_id = request.form['usuario_id']
+            usu = Usuario.query.get(usuario_id)
+            if usu and usu.id != current_user.id:
+                db.session.delete(usu)
+                db.session.commit()
+                flash('Usuario eliminado', 'success')
+        
+        return redirect(url_for('usuarios'))
+    
+    todos_usuarios = Usuario.query.all()
+    return render_template('usuarios.html', usuarios=todos_usuarios)
+
+@app.route('/perfil', methods=['GET', 'POST'])
+@login_required
+def perfil():
+    if request.method == 'POST':
+        nuevo_password = request.form.get('nuevo_password')
+        
+        if nuevo_password:
+            current_user.password = nuevo_password
+            db.session.commit()
+            flash('Contraseña actualizada', 'success')
+        
+        return redirect(url_for('perfil'))
+    
+    return render_template('perfil.html', usuario=current_user)
+
 # --- INICIALIZAR ---
 def init_db():
     with app.app_context():

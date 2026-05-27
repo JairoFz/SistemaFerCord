@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>👤 Mi Perfil</h2>
+
+<div class="card" style="max-width: 500px;">
+    <div class="card-header bg-primary text-white">
+        Información de Usuario
+    </div>
+    <div class="card-body">
+        <p><strong>Usuario:</strong> {{ usuario.username }}</p>
+        <p><strong>Rol:</strong> 
+            {% if usuario.rol == 'admin' %}
+            <span class="badge bg-danger">ADMINISTRADOR</span>
+            {% else %}
+            <span class="badge bg-primary">VENDEDOR</span>
+            {% endif %}
+        </p>
+        
+        <hr>
+        
+        <h5>Cambiar Contraseña</h5>
+        <form method="POST">
+            <div class="mb-3">
+                <label>Nueva Contraseña</label>
+                <input type="password" name="nuevo_password" class="form-control" placeholder="Nueva contraseña" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Cambiar Contraseña</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
