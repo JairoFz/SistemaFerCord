@@ -23,7 +23,7 @@
             <h5>Productos a vender</h5>
             <div id="productos-container">
                 <div class="row mb-2 producto-item">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <select name="producto_id[]" class="form-control">
                             {% for p in productos %}
                             <option value="{{ p.id }}">{{ p.nombre }} ({{ p.tipo }} - {{ p.etapa }})</option>
@@ -31,17 +31,20 @@
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <input type="number" name="cantidad[]" class="form-control" placeholder="Cantidad" step="0.1" required>
+                        <input type="number" name="cantidad[]" class="form-control" placeholder="Cantidad" step="0.01" required>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <select name="unidad[]" class="form-control">
-                            <option value="kilo">Kilo (S/{{ productos[0].precio_kg if productos else 0 }})</option>
-                            <option value="arroba">Arroba 12.5kg (S/{{ productos[0].precio_arroba if productos else 0 }})</option>
-                            <option value="medio">Medio Saco 20kg (S/{{ productos[0].precio_medio if productos else 0 }})</option>
-                            <option value="saco">Saco 40kg (S/{{ productos[0].precio_saco if productos else 0 }})</option>
+                            <option value="kilo">Kilo</option>
+                            <option value="arroba">Arroba 12.5kg</option>
+                            <option value="medio">Medio Saco 20kg</option>
+                            <option value="saco">Saco 40kg</option>
                         </select>
                     </div>
                     <div class="col-md-2">
+                        <input type="number" name="precio_unitario[]" class="form-control" placeholder="Precio (opcional)" step="0.01">
+                    </div>
+                    <div class="col-md-1">
                         <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()">✖</button>
                     </div>
                 </div>
@@ -61,15 +64,15 @@ function agregarProducto() {
     const opciones = container.querySelector('select').innerHTML;
     const newRow = `
         <div class="row mb-2 producto-item">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <select name="producto_id[]" class="form-control">
                     ${opciones}
                 </select>
             </div>
             <div class="col-md-2">
-                <input type="number" name="cantidad[]" class="form-control" placeholder="Cantidad" step="0.1" required>
+                <input type="number" name="cantidad[]" class="form-control" placeholder="Cantidad" step="0.01" required>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <select name="unidad[]" class="form-control">
                     <option value="kilo">Kilo</option>
                     <option value="arroba">Arroba 12.5kg</option>
@@ -78,6 +81,9 @@ function agregarProducto() {
                 </select>
             </div>
             <div class="col-md-2">
+                <input type="number" name="precio_unitario[]" class="form-control" placeholder="Precio (opcional)" step="0.01">
+            </div>
+            <div class="col-md-1">
                 <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()">✖</button>
             </div>
         </div>

@@ -229,17 +229,16 @@ def cierre_caja():
 @app.route('/pos', methods=['GET', 'POST'])
 @login_required
 def pos():
-    # Verificar si hay caja abierta
     caja_abierta = AperturaCaja.query.filter_by(estado='abierta').first()
     if not caja_abierta:
-        flash('⚠️ LA CAJA ESTÁ CERRADA. Debe aperturar caja para vender.', 'danger')
+        flash('LA CAJA ESTA CERRADA. Debe aperturar caja para vender.', 'danger')
         return redirect(url_for('dashboard'))
     
     if request.method == 'POST':
         productos_data = request.form.getlist('producto_id[]')
         cantidades = request.form.getlist('cantidad[]')
         unidades = request.form.getlist('unidad[]')
-        
+        precios_personalizados = request.form.getlist('precio_unitario[]')  # NUEVO
         metodo_pago = request.form.get('metodo_pago', 'efectivo')
         
         cliente_nombre = request.form.get('cliente_nombre', 'Mostrador')
@@ -257,22 +256,29 @@ def pos():
             prod_obj = Producto.query.get(pid)
             cant_str = cantidades[i]
             uni = unidades[i]
+            precio_personalizado = precios_personalizados[i] if i < len(precios_personalizados) else None
             
-            cantidad_vendida_kg = 0
-            precio_unitario = 0
-            
+            # Usar precio personalizado si existe, si no el del producto
+            if precio_personalizado and precio_personalizado.strip():
+                precio_unitario = float(precio_personalizado)
+            else:
+                if uni == 'kilo':
+                    precio_unitario = prod_obj.precio_kg
+                elif uni == 'arroba':
+                    precio_unitario = prod_obj.precio_arroba
+                elif uni == 'saco':
+                    precio_unitario = prod_obj.precio_saco
+                elif uni == 'medio':
+                    precio_unitario = prod_obj.precio_medio
+
             if uni == 'kilo':
                 cantidad_vendida_kg = float(cant_str)
-                precio_unitario = prod_obj.precio_kg
             elif uni == 'arroba':
                 cantidad_vendida_kg = float(cant_str) * ARROBA_KG
-                precio_unitario = prod_obj.precio_arroba
             elif uni == 'saco':
                 cantidad_vendida_kg = float(cant_str) * SACO_KG
-                precio_unitario = prod_obj.precio_saco
             elif uni == 'medio':
                 cantidad_vendida_kg = float(cant_str) * (SACO_KG / 2)
-                precio_unitario = prod_obj.precio_medio
 
             if prod_obj.stock_kg < cantidad_vendida_kg:
                 flash(f'No hay suficiente stock de {prod_obj.nombre}', 'danger')
@@ -283,22 +289,11 @@ def pos():
             total_venta += subtotal
             detalle_lista.append(f"{prod_obj.nombre} ({uni}): {cant_str} x S/{precio_unitario}")
 
-        nueva_venta = Venta(
-            vendedor_id=current_user.id, 
-            cliente_id=cliente.id, 
-            total=total_venta, 
-            detalle=", ".join(detalle_lista),
-            metodo_pago=metodo_pago
-        )
+        nueva_venta = Venta(vendedor_id=current_user.id, cliente_id=cliente.id, total=total_venta, detalle=", ".join(detalle_lista), metodo_pago=metodo_pago)
         db.session.add(nueva_venta)
         
         if metodo_pago == 'efectivo':
-            caja_entrada = Caja(
-                tipo='entrada', 
-                monto=total_venta, 
-                motivo=f"Venta ID: {nueva_venta.id}",
-                apertura_id=caja_abierta.id  # NUEVO
-            )
+            caja_entrada = Caja(tipo='entrada', monto=total_venta, motivo=f"Venta ID: {nueva_venta.id}", apertura_id=caja_abierta.id)
             db.session.add(caja_entrada)
         
         db.session.commit()
