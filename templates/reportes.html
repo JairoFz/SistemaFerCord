@@ -1,113 +1,114 @@
-{% extends "layout.html" %}
-{% block content %}
+{% extends "layout.html" %} {% block content %}
 <h2>📊 Reporte de Ventas y Gastos</h2>
 
 <!-- FILTRO DE FECHAS -->
 <div class="card mb-4">
-    <div class="card-header bg-primary text-white">📅 Seleccionar Fechas</div>
-    <div class="card-body">
-        <form action="{{ url_for('reportes') }}" method="POST" class="row">
-            <div class="col-md-3">
-                <label>Fecha Inicio</label>
-                <input type="date" name="fecha_inicio" class="form-control" required>
-            </div>
-            <div class="col-md-3">
-                <label>Fecha Fin</label>
-                <input type="date" name="fecha_fin" class="form-control" required>
-            </div>
-            <div class="col-md-3">
-                <label>&nbsp;</label>
-                <button type="submit" class="btn btn-primary w-100">🔍 Ver Reporte</button>
-            </div>
-        </form>
-        
-        <hr>
-        
-        <form action="{{ url_for('descargar_reporte') }}" method="POST" class="row">
-            <div class="col-md-3">
-                <input type="date" name="fecha_inicio" class="form-control" required>
-            </div>
-            <div class="col-md-3">
-                <input type="date" name="fecha_fin" class="form-control" required>
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-success w-100">📥 Descargar PDF</button>
-            </div>
-        </form>
-    </div>
+  <div class="card-header bg-primary text-white">📅 Seleccionar Fechas</div>
+  <div class="card-body">
+    <form action="{{ url_for('reportes') }}" method="POST" class="row">
+      <div class="col-md-3">
+        <label>Fecha Inicio</label>
+        <input type="date" name="fecha_inicio" class="form-control" required />
+      </div>
+      <div class="col-md-3">
+        <label>Fecha Fin</label>
+        <input type="date" name="fecha_fin" class="form-control" required />
+      </div>
+      <div class="col-md-3">
+        <label>&nbsp;</label>
+        <button type="submit" class="btn btn-primary w-100">
+          🔍 Ver Reporte
+        </button>
+      </div>
+    </form>
+
+    <hr />
+
+    <form action="{{ url_for('descargar_reporte') }}" method="POST" class="row">
+      <div class="col-md-3">
+        <input type="date" name="fecha_inicio" class="form-control" required />
+      </div>
+      <div class="col-md-3">
+        <input type="date" name="fecha_fin" class="form-control" required />
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-success w-100">
+          📥 Descargar PDF
+        </button>
+      </div>
+    </form>
+  </div>
 </div>
 
 {% if ventas %}
 <!-- RESUMEN -->
 <div class="row mt-3">
-    <div class="col-md-6">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <h5>💰 Total Ventas</h5>
-                <h3>S/{{ total_ventas }}</h3>
-            </div>
-        </div>
+  <div class="col-md-6">
+    <div class="card bg-success text-white">
+      <div class="card-body">
+        <h5>💰 Total Ventas</h5>
+        <h3>S/{{ total_ventas }}</h3>
+      </div>
     </div>
-    <div class="col-md-6">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
-                <h5>💸 Total Gastos</h5>
-                <h3>S/{{ total_gastos }}</h3>
-            </div>
-        </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card bg-danger text-white">
+      <div class="card-body">
+        <h5>💸 Total Gastos</h5>
+        <h3>S/{{ total_gastos }}</h3>
+      </div>
     </div>
+  </div>
 </div>
 
 <!-- VENTAS -->
 <h4 class="mt-4">💰 Ventas</h4>
 <table class="table table-striped">
-    <thead class="table-dark">
-        <tr>
-            <th>ID</th>
-            <th>Fecha</th>
-            <th>Total</th>
-            <th>Método</th>
-            <th>Detalle</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for v in ventas %}
-        <tr>
-            <td>{{ v.id }}</td>
-            <td>{{ v.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>S/{{ v.total }}</td>
-            <td>
-                {% if v.metodo_pago == 'efectivo' %}💵 Efectivo
-                {% elif v.metodo_pago == 'yape' %}📱 Yape
-                {% elif v.metodo_pago == 'plin' %}📱 Plin
-                {% elif v.metodo_pago == 'transferencia' %}🏦 Transferencia
-                {% else %}{{ v.metodo_pago }}{% endif %}
-            </td>
-            <td>{{ v.detalle }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
+  <thead class="table-dark">
+    <tr>
+      <th>ID</th>
+      <th>Fecha</th>
+      <th>Total</th>
+      <th>Método</th>
+      <th>Detalle</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for v in ventas %}
+    <tr>
+      <td>{{ v.id }}</td>
+      <td>{{ v.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>S/{{ v.total }}</td>
+      <td>
+        {% if v.metodo_pago == 'efectivo' %}💵 Efectivo {% elif v.metodo_pago ==
+        'yape' %}📱 Yape {% elif v.metodo_pago == 'plin' %}📱 Plin {% elif
+        v.metodo_pago == 'transferencia' %}🏦 Transferencia {% else %}{{
+        v.metodo_pago }}{% endif %}
+      </td>
+      <td>{{ v.detalle }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
 </table>
 
 <!-- GASTOS -->
 <h4 class="mt-4">💸 Gastos</h4>
 <table class="table table-striped">
-    <thead class="table-dark">
-        <tr>
-            <th>Fecha</th>
-            <th>Monto</th>
-            <th>Motivo</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for g in gastos %}
-        <tr class="table-danger">
-            <td>{{ g.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>S/{{ g.monto }}</td>
-            <td>{{ g.motivo }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
+  <thead class="table-dark">
+    <tr>
+      <th>Fecha</th>
+      <th>Monto</th>
+      <th>Motivo</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for g in gastos %}
+    <tr class="table-danger">
+      <td>{{ g.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>S/{{ g.monto }}</td>
+      <td>{{ g.motivo }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
 </table>
-{% endif %}
-{% endblock %}
+{% endif %} {% endblock %}

@@ -19,8 +19,8 @@
         <hr>
         <a href="{{ url_for('dashboard') }}" class="nav-link">🏠 Dashboard</a>
         <a href="{{ url_for('pos') }}" class="nav-link">💰 Nueva Venta (POS)</a>
-        <a href="{{ url_for('stock') }}" class="nav-link">📦 Inventario</a>
         <a href="{{ url_for('caja') }}" class="nav-link">💵 Caja</a>
+        <a href="{{ url_for('stock') }}" class="nav-link">📦 Inventario</a>
         <a href="{{ url_for('reportes') }}" class="nav-link">📊 Reportes</a>
         <a href="{{ url_for('perfil') }}" class="nav-link">👤 Mi Perfil</a>
         {% if current_user.rol == 'admin' %}

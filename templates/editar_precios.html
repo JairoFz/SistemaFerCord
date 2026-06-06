@@ -1,0 +1,98 @@
+{% extends "layout.html" %} {% block content %}
+<h2>💰 Editar Precios</h2>
+
+<a href="{{ url_for('stock') }}" class="btn btn-secondary mb-3"
+  >← Volver al Inventario</a
+>
+
+<form method="POST">
+  <table class="table table-striped">
+    <thead class="table-warning">
+      <tr>
+        <th>Producto</th>
+        <th>Tipo Venta</th>
+        <th>Precio/kg</th>
+        <th>Precio/arroba</th>
+        <th>Precio/medio</th>
+        <th>Precio/saco</th>
+        <th>Precio/unidad</th>
+        <th>Guardar</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <input type="hidden" name="producto_id" value="{{ p.id }}" />
+        <td>
+          <strong>{{ p.nombre }}</strong><br /><small class="text-muted"
+            >{{ p.tipo }} - {{ p.etapa }}</small
+          >
+        </td>
+        <td>
+          {% if p.tipo_venta == 'peso' %}
+          <span class="badge bg-info">Peso</span>
+          {% else %}
+          <span class="badge bg-warning">Unidad</span>
+          {% endif %}
+        </td>
+        <td>
+          <input
+            type="number"
+            name="precio_kg"
+            value="{{ p.precio_kg }}"
+            step="0.01"
+            class="form-control form-control-sm"
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            name="precio_arroba"
+            value="{{ p.precio_arroba }}"
+            step="0.01"
+            class="form-control form-control-sm"
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            name="precio_medio"
+            value="{{ p.precio_medio }}"
+            step="0.01"
+            class="form-control form-control-sm"
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            name="precio_saco"
+            value="{{ p.precio_saco }}"
+            step="0.01"
+            class="form-control form-control-sm"
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            name="precio_unidad"
+            value="{{ p.precio_unidad }}"
+            step="0.01"
+            class="form-control form-control-sm"
+          />
+        </td>
+        <td>
+          <button
+            type="submit"
+            class="btn btn-sm btn-warning"
+            name="producto_id"
+            value="{{ p.id }}"
+          >
+            💾
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</form>
+{% endblock %}

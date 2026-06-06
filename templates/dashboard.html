@@ -1,92 +1,117 @@
-{% extends "layout.html" %}
-{% block content %}
+{% extends "layout.html" %} {% block content %}
 <h2>📊 Dashboard FERCORD</h2>
 
 <!-- ESTADO DE CAJA -->
-<div class="card mb-4 {% if caja_abierta %}border-success{% else %}border-danger{% endif %}">
-    <div class="card-header {% if caja_abierta %}bg-success{% else %}bg-danger{% endif %} text-white">
-        {% if caja_abierta %}
-            💰 CAJA ABIERTA
-        {% else %}
-            ⚠️ CAJA CERRADA - Nuevo Día
-        {% endif %}
-    </div>
-    <div class="card-body">
-        {% if not caja_abierta %}
-        <!-- APERTURA: Solo pedir monto inicial del día -->
-        <form action="{{ url_for('apertura_caja') }}" method="POST" class="row">
-            <div class="col-md-6">
-                <label>Dinero Inicial en caja</label>
-                <input type="number" name="monto_inicial" class="form-control form-control-lg" step="0.01" placeholder="0.00" required>
-            </div>
-            <div class="col-md-3">
-                <label>&nbsp;</label>
-                <button type="submit" class="btn btn-success btn-lg w-100">✅ ABRIR CAJA</button>
-            </div>
-        </form>
-        {% else %}
-        <!-- CIERRE: Pedir monto final para entregar al dueño -->
-        <form action="{{ url_for('cierre_caja') }}" method="POST" class="row">
-            <div class="col-md-6">
-                <label>Dinero Inicial</label>
-                <input type="number" name="monto_final" class="form-control form-control-lg" step="0.01" placeholder="0.00" required>
-            </div>
-            <div class="col-md-3">
-                <label>&nbsp;</label>
-                <button type="submit" class="btn btn-danger btn-lg w-100" onclick="return confirm('¿Confirmar cierre de caja?')">🔒 CERRAR Y ENTREGAR</button>
-            </div>
-        </form>
-        {% endif %}
-    </div>
+<div
+  class="card mb-4 {% if caja_abierta %}border-success{% else %}border-danger{% endif %}"
+>
+  <div
+    class="card-header {% if caja_abierta %}bg-success{% else %}bg-danger{% endif %} text-white"
+  >
+    {% if caja_abierta %} 💰 CAJA ABIERTA {% else %} ⚠️ CAJA CERRADA - Nuevo Día
+    {% endif %}
+  </div>
+  <div class="card-body">
+    {% if not caja_abierta %}
+    <!-- APERTURA: Solo pedir monto inicial del día -->
+    <form action="{{ url_for('apertura_caja') }}" method="POST" class="row">
+      <div class="col-md-6">
+        <label>Dinero Inicial en caja</label>
+        <input
+          type="number"
+          name="monto_inicial"
+          class="form-control form-control-lg"
+          step="0.01"
+          placeholder="0.00"
+          required
+        />
+      </div>
+      <div class="col-md-3">
+        <label>&nbsp;</label>
+        <button type="submit" class="btn btn-success btn-lg w-100">
+          ✅ ABRIR CAJA
+        </button>
+      </div>
+    </form>
+    {% else %}
+    <!-- CIERRE: Pedir monto final para entregar al dueño -->
+    <form action="{{ url_for('cierre_caja') }}" method="POST" class="row">
+      <div class="col-md-6">
+        <label>Dinero Inicial</label>
+        <input
+          type="number"
+          name="monto_final"
+          class="form-control form-control-lg"
+          step="0.01"
+          placeholder="0.00"
+          required
+        />
+      </div>
+      <div class="col-md-3">
+        <label>&nbsp;</label>
+        <button
+          type="submit"
+          class="btn btn-danger btn-lg w-100"
+          onclick="return confirm('¿Confirmar cierre de caja?');"
+        >
+          🔒 CERRAR Y ENTREGAR
+        </button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
 </div>
 
 <div class="row mt-4">
-    <div class="col-md-4">
-        <div class="card text-white bg-success mb-3">
-            <div class="card-body">
-                <h5 class="card-title">Ventas Totales</h5>
-                <h2>S/{{ total }}</h2>
-                <p class="card-text">{{ ventas|length }} transacciones</p>
-            </div>
-        </div>
+  <div class="col-md-4">
+    <div class="card text-white bg-success mb-3">
+      <div class="card-body">
+        <h5 class="card-title">Ventas Totales</h5>
+        <h2>S/{{ total }}</h2>
+        <p class="card-text">{{ ventas|length }} transacciones</p>
+      </div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-white bg-danger mb-3">
-            <div class="card-body">
-                <h5 class="card-title">Stock Bajo</h5>
-                <h2>{{ productos|length }}</h2>
-                <p class="card-text">Productos con menos de 50kg</p>
-            </div>
-        </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-white bg-danger mb-3">
+      <div class="card-body">
+        <h5 class="card-title">Stock Bajo</h5>
+        <h2>{{ productos|length }}</h2>
+        <p class="card-text">Productos con menos de 50kg</p>
+      </div>
     </div>
-    <div class="col-md-4">
-        <a href="{{ url_for('pos') }}" class="btn btn-primary btn-lg w-100 h-100 d-flex align-items-center justify-content-center">
-            💰 HACER VENTA
-        </a>
-    </div>
+  </div>
+  <div class="col-md-4">
+    <a
+      href="{{ url_for('pos') }}"
+      class="btn btn-primary btn-lg w-100 h-100 d-flex align-items-center justify-content-center"
+    >
+      💰 HACER VENTA
+    </a>
+  </div>
 </div>
 
 <h4>Últimas Ventas</h4>
 <table class="table table-striped">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Fecha</th>
-            <th>Total</th>
-            <th>Método</th>
-            <th>Detalle</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for v in ventas %}
-        <tr>
-            <td>{{ v.id }}</td>
-            <td>{{ v.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>S/{{ v.total }}</td>
-            <td>{{ v.metodo_pago }}</td>
-            <td>{{ v.detalle }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Fecha</th>
+      <th>Total</th>
+      <th>Método</th>
+      <th>Detalle</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for v in ventas %}
+    <tr>
+      <td>{{ v.id }}</td>
+      <td>{{ v.fecha.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>S/{{ v.total }}</td>
+      <td>{{ v.metodo_pago }}</td>
+      <td>{{ v.detalle }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
 </table>
 {% endblock %}

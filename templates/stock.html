@@ -1,97 +1,132 @@
-{% extends "layout.html" %}
-{% block content %}
-<h2>📦 Inventario y Precios</h2>
+{% extends "layout.html" %} {% block content %}
+<h2>📦 Inventario</h2>
 
+<!-- BOTÓN EDITAR PRECIOS -->
 {% if current_user.rol == 'admin' %}
-<!-- AGREGAR STOCK -->
-<div class="card mb-4">
-    <div class="card-header bg-warning">Agregar stock (Sacos de 40kg)</div>
-    <div class="card-body">
-        <form method="POST" class="row">
-            <div class="col-md-4">
-                <select name="producto" class="form-control">
-                    {% for p in productos %}
-                    <option value="{{ p.id }}">{{ p.nombre }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-4">
-                <input type="number" name="cantidad" class="form-control" placeholder="Cantidad de Sacos" step="0.1">
-            </div>
-            <div class="col-md-4">
-                <button type="submit" class="btn btn-primary w-100">Agregar</button>
-            </div>
-        </form>
-    </div>
+<div class="mb-3">
+  <a href="{{ url_for('editar_precios') }}" class="btn btn-warning"
+    >Editar Precios</a
+  >
+</div>
+<div class="mb-3">
+  <a href="{{ url_for('agregar_producto') }}" class="btn btn-warning"
+    >Agregar Producto</a
+  >
 </div>
 
-<!-- EDITAR PRECIOS -->
-<div class="card mb-4">
-    <div class="card-header bg-success text-white">Editar Precios por Producto</div>
-    <div class="card-body">
-        <form method="POST" action="{{ url_for('editar_precios_producto') }}" class="row">
-            <div class="col-md-3">
-                <label>Producto</label>
-                <select name="producto_id" class="form-control">
-                    {% for p in productos %}
-                    <option value="{{ p.id }}">{{ p.nombre }} ({{ p.tipo }} - {{ p.etapa }})</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label>Precio Kg</label>
-                <input type="number" name="precio_kg" class="form-control" step="0.01" required>
-            </div>
-            <div class="col-md-2">
-                <label>Precio Arroba</label>
-                <input type="number" name="precio_arroba" class="form-control" step="0.01" required>
-            </div>
-            <div class="col-md-2">
-                <label>Precio Medio</label>
-                <input type="number" name="precio_medio" class="form-control" step="0.01" required>
-            </div>
-            <div class="col-md-2">
-                <label>Precio Saco</label>
-                <input type="number" name="precio_saco" class="form-control" step="0.01" required>
-            </div>
-            <div class="col-md-1">
-                <label>&nbsp;</label>
-                <button type="submit" class="btn btn-success w-100">Guardar</button>
-            </div>
-        </form>
-    </div>
-</div>
 {% endif %}
 
-<!-- TABLA DE INVENTARIO -->
-<table class="table table-bordered mt-4">
-    <thead class="table-dark">
-        <tr>
-            <th>Producto</th>
-            <th>Tipo</th>
-            <th>Etapa</th>
-            <th>x Kg</th>
-            <th>x Arroba</th>
-            <th>x Medio</th>
-            <th>x Saco</th>
-            <th>Stock (Kg)</th>
-            <th>Estado</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for p in productos %}
-        <tr {% if p.stock_kg < 50 %}class="table-danger"{% endif %}>
-            <td>{{ p.nombre }}</td>
-            <td>{{ p.tipo }}</td>
-            <td>{{ p.etapa }}</td>
-            <td><strong>S/{{ p.precio_kg }}</strong></td>
-            <td>S/{{ p.precio_arroba }}</td>
-            <td>S/{{ p.precio_medio }}</td>
-            <td>S/{{ p.precio_saco }}</td>
-            <td>{{ p.stock_kg }}</td>
-            <td>{% if p.stock_kg < 50 %}⚠️ Bajo{% else %}✅ OK{% endif %}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
+<!-- CONCENTRADOS (POR PESO) -->
+{% if productos %}
+<h4 class="mt-4">Concentrados (Por Peso)</h4>
+<form method="POST" class="mb-3">
+  <input type="hidden" name="action" value="agregar_peso" />
+  <div class="row">
+    <div class="col-md-4">
+      <select name="producto" class="form-control">
+        {% for p in productos %} {% if p.tipo_venta == 'peso' %}
+        <option value="{{ p.id }}">
+          {{ p.nombre }} ({{ p.tipo }} - {{ p.etapa }}) - Stock: {{ p.stock_kg
+          }}kg
+        </option>
+        {% endif %} {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <input
+        type="number"
+        name="cantidad"
+        class="form-control"
+        placeholder="Cantidad de sacos"
+        step="0.01"
+        required
+      />
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">Agregar</button>
+    </div>
+  </div>
+</form>
+
+<table class="table table-striped mb-4">
+  <thead class="table-dark">
+    <tr>
+      <th>Producto</th>
+      <th>Tipo</th>
+      <th>Etapa</th>
+      <th>Stock (kg)</th>
+      <th>Precio/kg</th>
+      <th>Precio/saco</th>
+      <th>Precio/medio saco</th>
+      <th>Precio/arroba</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in productos %} {% if p.tipo_venta == 'peso' %}
+    <tr>
+      <td>{{ p.nombre }}</td>
+      <td>{{ p.tipo }}</td>
+      <td>{{ p.etapa }}</td>
+      <td>{{ p.stock_kg }} kg</td>
+      <td>S/{{ p.precio_kg }}</td>
+      <td>S/{{ p.precio_saco }}</td>
+      <td>S/{{ p.precio_medio }}</td>
+      <td>S/{{ p.precio_arroba }}</td>
+    </tr>
+    {% endif %} {% endfor %}
+  </tbody>
 </table>
-{% endblock %}
+{% endif %}
+
+<!-- PRODUCTOS POR UNIDAD -->
+{% if productos %}
+<h4 class="mt-4">Productos Varios (Por Unidad)</h4>
+<form method="POST" class="mb-3">
+  <input type="hidden" name="action" value="agregar_unidad" />
+  <div class="row">
+    <div class="col-md-4">
+      <select name="producto" class="form-control">
+        {% for p in productos %} {% if p.tipo_venta == 'unidad' %}
+        <option value="{{ p.id }}">
+          {{ p.nombre }} - S/{{ p.precio_unidad }} - Stock: {{ p.stock_unidad }}
+        </option>
+        {% endif %} {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <input
+        type="number"
+        name="cantidad"
+        class="form-control"
+        placeholder="Cantidad"
+        min="1"
+        required
+      />
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">Agregar</button>
+    </div>
+  </div>
+</form>
+
+<table class="table table-striped">
+  <thead class="table-dark">
+    <tr>
+      <th>Producto</th>
+      <th>Tipo</th>
+      <th>Stock</th>
+      <th>Precio Unidad</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in productos %} {% if p.tipo_venta == 'unidad' %}
+    <tr>
+      <td>{{ p.nombre }}</td>
+      <td>{{ p.tipo }}</td>
+      <td>{{ p.stock_unidad }} unidades</td>
+      <td>S/{{ p.precio_unidad }}</td>
+    </tr>
+    {% endif %} {% endfor %}
+  </tbody>
+</table>
+{% endif %} {% endblock %}

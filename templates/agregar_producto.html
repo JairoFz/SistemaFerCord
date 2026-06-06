@@ -1,0 +1,134 @@
+{% extends "layout.html" %} {% block content %}
+<h2>➕ Agregar Nuevo Producto</h2>
+
+<div class="card" style="max-width: 600px">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label>Nombre del Producto</label>
+        <input
+          type="text"
+          name="nombre"
+          class="form-control"
+          placeholder="Ej: Concentrado Pollo Engorde"
+          required
+        />
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label>Tipo/Categoría</label>
+          <select name="tipo" class="form-control">
+            <option value="Ave">Ave</option>
+            <option value="Cerdo">Cerdo</option>
+            <option value="Vitaminas">Vitaminas</option>
+            <option value="Medicinas">Medicinas</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label>Etapa</label>
+          <select name="etapa" class="form-control">
+            <option value="General">General</option>
+            <option value="Inicio">Inicio</option>
+            <option value="Crecimiento">Crecimiento</option>
+            <option value="Engorde">Engorde</option>
+            <option value="Postura">Postura</option>
+            <option value="Lactancia">Lactancia</option>
+            <option value="Gestacion">Gestacion</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label>Tipo de Venta</label>
+        <select
+          name="tipo_venta"
+          class="form-control"
+          id="tipo_venta"
+          onchange="mostrarPrecios()"
+        >
+          <option value="peso">Por Peso (Concentrados)</option>
+          <option value="unidad">Por Unidad</option>
+        </select>
+      </div>
+
+      <!-- Precios por peso -->
+      <div id="precios_peso">
+        <div class="row mb-3">
+          <div class="col-md-3">
+            <label>Precio/kg</label>
+            <input
+              type="number"
+              name="precio_kg"
+              class="form-control"
+              step="0.01"
+              value="0"
+            />
+          </div>
+          <div class="col-md-3">
+            <label>Precio/arroba</label>
+            <input
+              type="number"
+              name="precio_arroba"
+              class="form-control"
+              step="0.01"
+              value="0"
+            />
+          </div>
+          <div class="col-md-3">
+            <label>Precio/medio</label>
+            <input
+              type="number"
+              name="precio_medio"
+              class="form-control"
+              step="0.01"
+              value="0"
+            />
+          </div>
+          <div class="col-md-3">
+            <label>Precio/saco</label>
+            <input
+              type="number"
+              name="precio_saco"
+              class="form-control"
+              step="0.01"
+              value="0"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Precio por unidad -->
+      <div id="precios_unidad" style="display: none">
+        <div class="mb-3">
+          <label>Precio por Unidad</label>
+          <input
+            type="number"
+            name="precio_unidad"
+            class="form-control"
+            step="0.01"
+            value="0"
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-success">➕ Crear Producto</button>
+      <a href="{{ url_for('stock') }}" class="btn btn-secondary">Cancelar</a>
+    </form>
+  </div>
+</div>
+
+<script>
+  function mostrarPrecios() {
+    const tipo = document.getElementById("tipo_venta").value;
+    if (tipo === "unidad") {
+      document.getElementById("precios_peso").style.display = "none";
+      document.getElementById("precios_unidad").style.display = "block";
+    } else {
+      document.getElementById("precios_peso").style.display = "block";
+      document.getElementById("precios_unidad").style.display = "none";
+    }
+  }
+</script>
+{% endblock %}

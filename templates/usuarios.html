@@ -1,88 +1,132 @@
-{% extends "layout.html" %}
-{% block content %}
+{% extends "layout.html" %} {% block content %}
 <h2>👥 Gestion de Usuarios</h2>
 
 <!-- CREAR USUARIO -->
 <div class="card mb-4">
-    <div class="card-header bg-success text-white">➕ Crear Nuevo Usuario</div>
-    <div class="card-body">
-        <form method="POST" class="row">
-            <input type="hidden" name="action" value="crear">
-            <div class="col-md-3">
-                <input type="text" name="username" class="form-control" placeholder="Usuario" required>
-            </div>
-            <div class="col-md-3">
-                <input type="text" name="password" class="form-control" placeholder="Contraseña" required>
-            </div>
-            <div class="col-md-3">
-                <select name="rol" class="form-control">
-                    <option value="vendedor">Vendedor</option>
-                    <option value="admin">Administrador</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-success w-100">Crear</button>
-            </div>
-        </form>
-    </div>
+  <div class="card-header bg-success text-white">➕ Crear Nuevo Usuario</div>
+  <div class="card-body">
+    <form method="POST" class="row">
+      <input type="hidden" name="action" value="crear" />
+      <div class="col-md-3">
+        <input
+          type="text"
+          name="username"
+          class="form-control"
+          placeholder="Usuario"
+          required
+        />
+      </div>
+      <div class="col-md-3">
+        <input
+          type="text"
+          name="password"
+          class="form-control"
+          placeholder="Contraseña"
+          required
+        />
+      </div>
+      <div class="col-md-3">
+        <select name="rol" class="form-control">
+          <option value="vendedor">Vendedor</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-success w-100">Crear</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- LISTA DE USUARIOS -->
 <h4>Usuarios Existentes</h4>
 <table class="table table-striped">
-    <thead class="table-dark">
-        <tr>
-            <th>ID</th>
-            <th>Usuario</th>
-            <th>Rol</th>
-            <th>Acciones</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for u in usuarios %}
-        <tr>
-            <td>{{ u.id }}</td>
-            <td>{{ u.username }}</td>
-            <td>
-                {% if u.rol == 'admin' %}
-                <span class="badge bg-danger">ADMIN</span>
-                {% else %}
-                <span class="badge bg-primary">VENDEDOR</span>
-                {% endif %}
-            </td>
-            <td>
-                {% if u.id != current_user.id %}
-                <!-- EDITAR -->
-                <form method="POST" style="display:inline;">
-                    <input type="hidden" name="action" value="editar">
-                    <input type="hidden" name="usuario_id" value="{{ u.id }}">
-                    <div class="row">
-                        <div class="col-6">
-                            <input type="text" name="nuevo_password" class="form-control form-control-sm" placeholder="Nueva pass">
-                        </div>
-                        <div class="col-3">
-                            <select name="rol" class="form-control form-control-sm">
-                                <option value="vendedor" {% if u.rol == 'vendedor' %}selected{% endif %}>Vendedor</option>
-                                <option value="admin" {% if u.rol == 'admin' %}selected{% endif %}>Admin</option>
-                            </select>
-                        </div>
-                        <div class="col-3">
-                            <button type="submit" class="btn btn-sm btn-primary">💾</button>
-                        </div>
-                    </div>
-                </form>
-                <!-- ELIMINAR -->
-                <form method="POST" style="display:inline; margin-left:5px;">
-                    <input type="hidden" name="action" value="eliminar">
-                    <input type="hidden" name="usuario_id" value="{{ u.id }}">
-                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar usuario?')">🗑️</button>
-                </form>
-                {% else %}
-                <span class="text-muted">(Tú)</span>
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
+  <thead class="table-dark">
+    <tr>
+      <th>ID</th>
+      <th>Usuario</th>
+      <th>Rol</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for u in usuarios %}
+    <tr>
+      <td>{{ u.id }}</td>
+      <td>{{ u.username }}</td>
+      <td>
+        {% if u.rol == 'admin' %}
+        <span class="badge bg-danger">ADMIN</span>
+        {% else %}
+        <span class="badge bg-primary">VENDEDOR</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if u.id != current_user.id %}
+        <!-- EDITAR -->
+        <form method="POST" style="display: inline">
+          <input type="hidden" name="action" value="editar" />
+          <input type="hidden" name="usuario_id" value="{{ u.id }}" />
+          <div class="row">
+            <div class="col-6">
+              <input
+                type="text"
+                name="nuevo_password"
+                class="form-control form-control-sm"
+                placeholder="Nueva pass"
+              />
+            </div>
+            <div class="col-3">
+              <select name="rol" class="form-control form-control-sm">
+                <option
+                  value="vendedor"
+                  {%
+                  if
+                  u.rol=""
+                  ="vendedor"
+                  %}selected{%
+                  endif
+                  %}
+                >
+                  Vendedor
+                </option>
+                <option
+                  value="admin"
+                  {%
+                  if
+                  u.rol=""
+                  ="admin"
+                  %}selected{%
+                  endif
+                  %}
+                >
+                  Admin
+                </option>
+              </select>
+            </div>
+            <div class="col-3">
+              <button type="submit" class="btn btn-sm btn-primary">💾</button>
+            </div>
+          </div>
+        </form>
+        <!-- ELIMINAR -->
+        <form method="POST" style="display: inline; margin-left: 5px">
+          <input type="hidden" name="action" value="eliminar" />
+          <input type="hidden" name="usuario_id" value="{{ u.id }}" />
+          <button
+            type="submit"
+            class="btn btn-sm btn-danger"
+            onclick="return confirm('¿Eliminar usuario?');"
+          >
+            🗑️
+          </button>
+        </form>
+        {% else %}
+        <span class="text-muted">(Tú)</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
 </table>
 {% endblock %}
